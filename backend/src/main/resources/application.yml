@@ -4,7 +4,8 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/mobilite}
     username: ${DB_USER:mobilite}
-    password: ${DB_PASSWORD:mobilite}
+    # Pas de valeur par défaut : l'app refuse de démarrer si le mot de passe n'est pas fourni (fail-fast).
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: none            # le schéma est géré exclusivement par Flyway
@@ -17,22 +18,44 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Render (et la plupart des PaaS) injectent le port via $PORT.
+  port: ${PORT:${SERVER_PORT:8080}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
 
 # Auth
 app:
   jwt:
-    # En prod : injecter via variable d'env. Clé base64 (>= 256 bits pour HS256).
-    secret: ${JWT_SECRET:Y2hhbmdlLW1lLXRoaXMtaXMtYS1kZXYtb25seS1zZWNyZXQta2V5LTEyMzQ1Ng==}
-    access-token-ttl-minutes: ${JWT_ACCESS_TTL:60}
+    # Aucune valeur par défaut : le secret DOIT être fourni via l'env (fail-fast au démarrage).
+    # Générer une clé base64 >= 256 bits : `openssl rand -base64 48`
+    secret: ${JWT_SECRET}
+    # Access token court (15 min) pour limiter la fenêtre d'exploitation d'un token volé,
+    # la déconnexion/suppression de compte étant purement client (JWT stateless).
+    access-token-ttl-minutes: ${JWT_ACCESS_TTL:15}
     refresh-token-ttl-days: ${JWT_REFRESH_TTL:30}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5183,http://localhost:5173}
   vapid:
-    # Clés VAPID Web Push. Dev par défaut — en prod, injecter via env.
-    public-key: ${VAPID_PUBLIC:BGYWXFOymSPORnEZfmjbO6W0RUi0gmTz58fcZT_OWyOTNI58xPo_btVfDLjdT_3md8GB5fAbZqOYA2zcSpRNT4o}
-    private-key: ${VAPID_PRIVATE:hBuJUs9E6pxvs_axasTKS3x7El0QkmYDnKRobkrMNAo}
+    # Clés VAPID Web Push. AUCUN secret commité : injecter via env en prod.
+    # Si vides, l'envoi de push est simplement désactivé (cf. NotificationSender).
+    # Générer une paire : `npx web-push generate-vapid-keys`
+    public-key: ${VAPID_PUBLIC:}
+    private-key: ${VAPID_PRIVATE:}
     subject: ${VAPID_SUBJECT:mailto:contact@mobilite-matin.fr}
+  rate-limit:
+    # Anti brute-force / credential-stuffing sur /auth/login & /auth/register (par IP).
+    login-capacity: ${RATE_LIMIT_LOGIN:10}        # tentatives
+    login-window-minutes: ${RATE_LIMIT_LOGIN_WINDOW:1}
+    register-capacity: ${RATE_LIMIT_REGISTER:5}
+    register-window-minutes: ${RATE_LIMIT_REGISTER_WINDOW:15}
 
 logging:
   level:

@@ -32,7 +32,10 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest req) {
         if (userRepo.existsByEmail(req.email().toLowerCase())) {
-            throw ApiException.conflict("Un compte existe déjà avec cet email.");
+            // Message volontairement générique pour ne pas révéler quels emails sont
+            // déjà enregistrés (anti-énumération de comptes). La vraie correction
+            // serait une vérification d'email avant activation du compte.
+            throw ApiException.conflict("Inscription impossible. Vérifie tes informations ou connecte-toi.");
         }
         AppUser u = new AppUser();
         u.setEmail(req.email().toLowerCase());

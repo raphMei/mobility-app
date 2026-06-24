@@ -2,16 +2,18 @@ services:
   db:
     image: postgres:16-alpine
     container_name: mobilite-db
+    # Variables lues depuis backend/.env (cf. .env.example). Pas de secret en dur :
+    # le démarrage échoue si POSTGRES_PASSWORD n'est pas défini.
     environment:
-      POSTGRES_DB: mobilite
-      POSTGRES_USER: mobilite
-      POSTGRES_PASSWORD: mobilite
+      POSTGRES_DB: ${POSTGRES_DB:-mobilite}
+      POSTGRES_USER: ${POSTGRES_USER:-mobilite}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans backend/.env}
     ports:
       - "5432:5432"
     volumes:
       - mobilite_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mobilite -d mobilite"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mobilite} -d ${POSTGRES_DB:-mobilite}"]
       interval: 5s
       timeout: 3s
       retries: 10

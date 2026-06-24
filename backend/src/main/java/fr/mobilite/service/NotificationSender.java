@@ -27,14 +27,18 @@ public class NotificationSender {
             @Value("${app.vapid.public-key}") String publicKey,
             @Value("${app.vapid.private-key}") String privateKey,
             @Value("${app.vapid.subject}") String subject) {
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            Security.addProvider(new BouncyCastleProvider());
-        }
         PushService ps = null;
-        try {
-            ps = new PushService(publicKey, privateKey, subject);
-        } catch (Exception e) {
-            log.error("Impossible d'initialiser le PushService VAPID : {}", e.getMessage());
+        if (publicKey == null || publicKey.isBlank() || privateKey == null || privateKey.isBlank()) {
+            log.warn("Clés VAPID non configurées (VAPID_PUBLIC/VAPID_PRIVATE) — envoi de Web Push désactivé.");
+        } else {
+            if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+                Security.addProvider(new BouncyCastleProvider());
+            }
+            try {
+                ps = new PushService(publicKey, privateKey, subject);
+            } catch (Exception e) {
+                log.error("Impossible d'initialiser le PushService VAPID : {}", e.getMessage());
+            }
         }
         this.pushService = ps;
     }

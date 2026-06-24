@@ -4,31 +4,67 @@ API REST du suivi de routine de mobilité. **Spring Boot 3.4 · Java 21 · Postg
 
 ## Démarrer
 
+### 0. Configuration (obligatoire)
+
+Aucun secret n'est commité : l'app **refuse de démarrer** sans `JWT_SECRET` et
+`DB_PASSWORD` (fail-fast). Copier le modèle et le remplir :
+```bash
+cp .env.example .env
+# Générer les secrets :
+openssl rand -base64 48   # -> JWT_SECRET
+openssl rand -base64 24   # -> DB_PASSWORD / POSTGRES_PASSWORD
+npx web-push generate-vapid-keys   # -> VAPID_PUBLIC / VAPID_PRIVATE (optionnel)
+```
+
 ### 1. Base de données
 
-**Option A — Docker** (recommandé) :
+**Option A — Docker** (recommandé) — lit `backend/.env` :
 ```bash
 docker compose up -d
 ```
 
-**Option B — Postgres local** :
+**Option B — Postgres local** (remplacer `<password>`) :
 ```bash
 createdb mobilite
-psql -d postgres -c "CREATE ROLE mobilite LOGIN PASSWORD 'mobilite';"
+psql -d postgres -c "CREATE ROLE mobilite LOGIN PASSWORD '<password>';"
 psql -d postgres -c "GRANT ALL PRIVILEGES ON DATABASE mobilite TO mobilite;"
 ```
 
 ### 2. Lancer l'API
 ```bash
+# Charger le .env dans l'environnement, puis lancer :
+set -a && source .env && set +a
 mvn spring-boot:run
 ```
 Flyway applique le schéma (`V1`) et le seed des 7 jours / 25 exercices (`V2`) au démarrage.
 API sur **http://localhost:8080**.
 
-Variables d'env (valeurs par défaut dev dans `application.yml`) :
-`DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET` (base64), `CORS_ORIGINS`.
+Variables d'env (cf. `.env.example`) :
+`DB_URL`, `DB_USER`, `DB_PASSWORD` (**requis**), `JWT_SECRET` (base64, **requis**),
+`JWT_ACCESS_TTL` (15 min par défaut), `CORS_ORIGINS`, `VAPID_*`, `RATE_LIMIT_*`.
 
-> ⚠️ En prod, **toujours** injecter un `JWT_SECRET` propre. Le secret par défaut est dev-only.
+## Sécurité
+
+- **Secrets** : jamais de valeur par défaut pour `JWT_SECRET`/`DB_PASSWORD`. Régénérer
+  toute clé qui aurait pu être exposée dans l'historique git.
+- **Rate limiting** : `/auth/login` et `/auth/register` sont limités par IP (bucket4j,
+  en mémoire). Stockage mémoire → pour du multi-instance, passer sur Redis/Hazelcast.
+- **Tokens** : JWT stateless, access token court (15 min). La déconnexion et la
+  suppression de compte sont côté client ; un token volé reste valide jusqu'à expiration.
+  Pour une révocation immédiate, prévoir une blacklist courte (Redis) ou un `tokenVersion`.
+- **En-têtes** : HSTS, `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy (cf. `SecurityConfig`).
+  HSTS n'est honoré que servi en **HTTPS** : terminer le TLS au reverse-proxy.
+- **CORS** : en prod, mettre `CORS_ORIGINS` au domaine réel HTTPS (pas `localhost`).
+- **Front** : CSP stricte appliquée au build statique (cf. `../public/_headers`).
+
+### Exemple nginx (front statique + CSP/HSTS)
+```nginx
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://API_ORIGIN; frame-ancestors 'none'; base-uri 'self'; object-src 'none'" always;
+```
 
 ## Endpoints
 

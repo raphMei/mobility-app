@@ -29,4 +29,8 @@ public class ApiException extends RuntimeException {
     public static ApiException conflict(String msg) {
         return new ApiException(HttpStatus.CONFLICT, msg);
     }
+
+    public static ApiException tooManyRequests(String msg) {
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, msg);
+    }
 }
