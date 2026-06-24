@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: mobilite-db
+    environment:
+      POSTGRES_DB: mobilite
+      POSTGRES_USER: mobilite
+      POSTGRES_PASSWORD: mobilite
+    ports:
+      - "5432:5432"
+    volumes:
+      - mobilite_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mobilite -d mobilite"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mobilite_pg:

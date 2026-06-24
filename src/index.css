@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+
+/* ----------------------------------------------------------------------------
+   Design system — Mobilité Matin
+   Style: Dark Mode (OLED) · Typo: Barlow Condensed (titres) / Barlow (texte)
+   Source: ui-ux-pro-max design system + cahier des charges
+---------------------------------------------------------------------------- */
+
+@theme {
+  /* Surfaces (fond très sombre, lecture matinale) */
+  --color-bg: #0e0e0e;
+  --color-surface: #161616;
+  --color-surface-2: #1d1d1f;
+  --color-border: #2a2a2d;
+
+  /* Texte */
+  --color-fg: #f8fafc;
+  --color-muted: #9ca3af;
+  --color-faint: #6b7280;
+
+  /* Sémantique */
+  --color-success: #22c55e;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+
+  /* Accent par défaut (surchargé par jour via --accent) */
+  --color-primary: #f97316;
+
+  /* Typo */
+  --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  --font-sans: 'Barlow', system-ui, sans-serif;
+
+  /* Rythme / radius */
+  --radius-card: 1rem;
+}
+
+:root {
+  color-scheme: dark;
+  /* Accent du jour — réécrit dynamiquement par le composant Home */
+  --accent: #f97316;
+  --accent-soft: rgba(249, 115, 22, 0.14);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* zone de respiration sous l'encoche / barre gestuelle */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Chiffres tabulaires pour les timers et les doses (pas de saut de layout) */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* Utilitaires accent — pilotés par la couleur du jour */
+.text-accent {
+  color: var(--accent);
+}
+.bg-accent {
+  background-color: var(--accent);
+}
+.bg-accent-soft {
+  background-color: var(--accent-soft);
+}
+.border-accent {
+  border-color: var(--accent);
+}
+.ring-accent {
+  --tw-ring-color: var(--accent);
+}
+
+/* Respecter prefers-reduced-motion globalement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Confetti minimal pour les milestones de streak */
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flame-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+.flame-pulse {
+  animation: flame-pulse 1.6s ease-in-out infinite;
+}
+
+/* Masquer la scrollbar sur le calendrier horizontal */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

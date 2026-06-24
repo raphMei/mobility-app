@@ -1,0 +1,28 @@
+{
+  "name": "mobility-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "App de suivi de routine de mobilité matinale (15 min/jour, mobile-first, dark)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/query-sync-storage-persister": "^5.101.1",
+    "@tanstack/react-query": "^5.101.1",
+    "@tanstack/react-query-persist-client": "^5.101.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "sharp": "^0.35.2",
+    "tailwindcss": "^4.0.0",
+    "vite": "^5.4.8"
+  }
+}
